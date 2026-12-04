@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep store access and payment mutations in authenticated server functions; prices and ownership must be validated on the server.
+- Keep Mercado Pago requests and confirmation in server-only modules; webhooks and buyer returns share one idempotent database confirmation function.
+- Store roles separately from profiles and authorize admin actions with the authenticated role RPC; browser state never grants privileges.
+- Hash the trusted Cloudflare client IP before recording trial claims; when it is absent fail closed rather than trusting forwarded browser headers.
+- Use shared store and admin presentation components with distinct TanStack leaf routes and page metadata.

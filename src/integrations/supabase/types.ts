@@ -14,16 +14,227 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      cloud_whitelist: {
+        Row: {
+          ativo: boolean
+          data_liberacao: string
+          expires_at: string | null
+          id: number
+          nick: string
+          order_id: string | null
+          pago: boolean
+          produto: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          data_liberacao?: string
+          expires_at?: string | null
+          id?: never
+          nick: string
+          order_id?: string | null
+          pago?: boolean
+          produto: string
+          user_id?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          data_liberacao?: string
+          expires_at?: string | null
+          id?: never
+          nick?: string
+          order_id?: string | null
+          pago?: boolean
+          produto?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cloud_whitelist_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          display_name: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          display_name?: string
+          id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          display_name?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      store_orders: {
+        Row: {
+          created_at: string
+          id: string
+          nick: string
+          payment_id: string | null
+          plan_id: string
+          plan_name: string
+          preference_id: string | null
+          price_cents: number
+          source: string
+          status: Database["public"]["Enums"]["order_status"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nick: string
+          payment_id?: string | null
+          plan_id: string
+          plan_name: string
+          preference_id?: string | null
+          price_cents: number
+          source?: string
+          status?: Database["public"]["Enums"]["order_status"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nick?: string
+          payment_id?: string | null
+          plan_id?: string
+          plan_name?: string
+          preference_id?: string | null
+          price_cents?: number
+          source?: string
+          status?: Database["public"]["Enums"]["order_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "store_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_plans: {
+        Row: {
+          description: string
+          duration_days: number | null
+          features: string[]
+          id: string
+          name: string
+          price_cents: number
+          published: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          description: string
+          duration_days?: number | null
+          features?: string[]
+          id?: string
+          name: string
+          price_cents: number
+          published?: boolean
+        }
+        Update: {
+          description?: string
+          duration_days?: number | null
+          features?: string[]
+          id?: string
+          name?: string
+          price_cents?: number
+          published?: boolean
+        }
+        Relationships: []
+      }
+      trial_claims: {
+        Row: {
+          created_at: string
+          id: string
+          ip_hash: string
+          nick: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_hash: string
+          nick: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_hash?: string
+          nick?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      check_topzera_nick: { Args: { p_nick: string }; Returns: boolean }
+      claim_store_trial: {
+        Args: { p_ip: string; p_nick: string; p_user: string }
+        Returns: undefined
+      }
+      confirm_store_payment: {
+        Args: {
+          p_cents: number
+          p_currency: string
+          p_order: string
+          p_payment: string
+          p_status: string
+        }
+        Returns: boolean
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
+      order_status: "pending" | "paid" | "refunded" | "charged_back"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +361,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+      order_status: ["pending", "paid", "refunded", "charged_back"],
+    },
   },
 } as const
