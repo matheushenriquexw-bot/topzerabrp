@@ -42,14 +42,7 @@ export const Route = createFileRoute("/")({
       "Topzera — Seu jogo em outro nível",
       "O mod SA-MP Topzera: automação, recursos completos e planos a partir de R$ 9,90. Experimente grátis por 3 dias.",
     );
-    return {
-      ...h,
-      meta: [
-        ...h.meta,
-        { property: "og:image", content: cover.url },
-        { name: "twitter:image", content: cover.url },
-      ],
-    };
+    return h;
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(plansQuery),
   component: Store,

@@ -40,3 +40,4 @@ use the editor.
 - Use shared store and admin presentation components with distinct TanStack leaf routes and page metadata.
 
 - Paginate administrative database reads through the shared readAll helper; complete history and revenue must not truncate at the Data API row limit.
+- Keep player profile, access and order views in accessible tabs on the authenticated account page, using existing account data and auth metadata so presentation changes do not alter store rules.
