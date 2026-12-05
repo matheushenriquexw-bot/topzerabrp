@@ -8,6 +8,13 @@
       "when": 1796361007989,
       "tag": "0000_topzera_store",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796430684876,
+      "tag": "0001_player_pix_and_admin_controls",
+      "breakpoints": true
     }
   ]
 }

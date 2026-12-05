@@ -78,12 +78,51 @@ export type Database = {
         }
         Relationships: []
       }
+      store_blocks: {
+        Row: {
+          created_at: string
+          nick: string | null
+          reason: string
+          target: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          nick?: string | null
+          reason?: string
+          target: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          nick?: string | null
+          reason?: string
+          target?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_blocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_orders: {
         Row: {
           created_at: string
+          expires_at: string | null
+          hidden_at: string | null
           id: string
           nick: string
+          payment_attempt: number
           payment_id: string | null
+          payment_method: string
+          pix_code: string | null
+          pix_image: string | null
           plan_id: string
           plan_name: string
           preference_id: string | null
@@ -95,9 +134,15 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          expires_at?: string | null
+          hidden_at?: string | null
           id?: string
           nick: string
+          payment_attempt?: number
           payment_id?: string | null
+          payment_method?: string
+          pix_code?: string | null
+          pix_image?: string | null
           plan_id: string
           plan_name: string
           preference_id?: string | null
@@ -108,9 +153,15 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          expires_at?: string | null
+          hidden_at?: string | null
           id?: string
           nick?: string
+          payment_attempt?: number
           payment_id?: string | null
+          payment_method?: string
+          pix_code?: string | null
+          pix_image?: string | null
           plan_id?: string
           plan_name?: string
           preference_id?: string | null
@@ -209,6 +260,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_store_access: {
+        Args: { p_days: number; p_id: number }
+        Returns: undefined
+      }
       check_topzera_nick: { Args: { p_nick: string }; Returns: boolean }
       claim_store_trial: {
         Args: { p_ip: string; p_nick: string; p_user: string }
@@ -229,6 +284,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      store_is_blocked: {
+        Args: { p_nick: string; p_user: string }
         Returns: boolean
       }
     }
