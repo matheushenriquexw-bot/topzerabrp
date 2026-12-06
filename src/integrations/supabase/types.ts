@@ -20,6 +20,7 @@ export type Database = {
           data_liberacao: string
           expires_at: string | null
           id: number
+          max_servers: number
           nick: string
           order_id: string | null
           pago: boolean
@@ -32,6 +33,7 @@ export type Database = {
           data_liberacao?: string
           expires_at?: string | null
           id?: never
+          max_servers?: number
           nick: string
           order_id?: string | null
           pago?: boolean
@@ -43,6 +45,7 @@ export type Database = {
           data_liberacao?: string
           expires_at?: string | null
           id?: never
+          max_servers?: number
           nick?: string
           order_id?: string | null
           pago?: boolean
@@ -62,18 +65,30 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          created_at: string
+          discord_id: string | null
+          discord_username: string | null
           display_name: string
+          email: string | null
           id: string
         }
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
+          created_at?: string
+          discord_id?: string | null
+          discord_username?: string | null
           display_name?: string
+          email?: string | null
           id: string
         }
         Update: {
           avatar_url?: string | null
+          created_at?: string
+          discord_id?: string | null
+          discord_username?: string | null
           display_name?: string
+          email?: string | null
           id?: string
         }
         Relationships: []
@@ -127,6 +142,7 @@ export type Database = {
           plan_name: string
           preference_id: string | null
           price_cents: number
+          server: string
           source: string
           status: Database["public"]["Enums"]["order_status"]
           user_id: string
@@ -147,6 +163,7 @@ export type Database = {
           plan_name: string
           preference_id?: string | null
           price_cents: number
+          server?: string
           source?: string
           status?: Database["public"]["Enums"]["order_status"]
           user_id: string
@@ -166,6 +183,7 @@ export type Database = {
           plan_name?: string
           preference_id?: string | null
           price_cents?: number
+          server?: string
           source?: string
           status?: Database["public"]["Enums"]["order_status"]
           user_id?: string
@@ -186,6 +204,7 @@ export type Database = {
           duration_days: number | null
           features: string[]
           id: string
+          max_servers: number
           name: string
           price_cents: number
           published: boolean
@@ -196,6 +215,7 @@ export type Database = {
           duration_days?: number | null
           features?: string[]
           id?: string
+          max_servers?: number
           name: string
           price_cents: number
           published?: boolean
@@ -205,6 +225,7 @@ export type Database = {
           duration_days?: number | null
           features?: string[]
           id?: string
+          max_servers?: number
           name?: string
           price_cents?: number
           published?: boolean
@@ -255,6 +276,42 @@ export type Database = {
         }
         Relationships: []
       }
+      whitelist_servers: {
+        Row: {
+          created_at: string
+          id: number
+          nick: string
+          server: string
+          updated_at: string
+          whitelist_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          nick: string
+          server: string
+          updated_at?: string
+          whitelist_id: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          nick?: string
+          server?: string
+          updated_at?: string
+          whitelist_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whitelist_servers_whitelist_id_fkey"
+            columns: ["whitelist_id"]
+            isOneToOne: false
+            referencedRelation: "cloud_whitelist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -264,9 +321,17 @@ export type Database = {
         Args: { p_days: number; p_id: number }
         Returns: undefined
       }
-      check_topzera_nick: { Args: { p_nick: string }; Returns: boolean }
+      check_topzera_nick: {
+        Args: { p_nick: string; p_server?: string }
+        Returns: boolean
+      }
       claim_store_trial: {
-        Args: { p_ip: string; p_nick: string; p_user: string }
+        Args: {
+          p_ip: string
+          p_nick: string
+          p_server?: string
+          p_user: string
+        }
         Returns: undefined
       }
       confirm_store_payment: {
