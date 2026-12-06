@@ -321,6 +321,10 @@ export type Database = {
         Args: { p_days: number; p_id: number }
         Returns: undefined
       }
+      bind_store_server: {
+        Args: { p_id: number; p_nick: string; p_server: string }
+        Returns: undefined
+      }
       check_topzera_nick: {
         Args: { p_nick: string; p_server?: string }
         Returns: boolean
