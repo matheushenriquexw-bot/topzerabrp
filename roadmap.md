@@ -1,10 +1,11 @@
 # Topzera
 
 ## Próxima etapa solicitada
-- [ ] Login Discord e foto automática: bloqueado pelo suporte atual do Lovable Cloud
+- [ ] Login exclusivo Discord e foto automática no Supabase externo; validar autorização real
 - [ ] Mostrar teste somente conectado e perfil no canto superior direito
-- [ ] Whitelist por BRP 1, 3, 4 e 5: aguarda limites de servidores por plano
-- [ ] Pix no site com prazo de 30 minutos: verificar conexão de produção e chave Pix
+- [ ] Plano único de R$ 10 e R$ 2,50 por nick: aguarda duração e confirmação da composição do total
+- [ ] Whitelist por BRP 1, 3, 4 e 5 com nicks contratados
+- [ ] Pix no site com prazo de 30 minutos: chave Pix confirmada pelo usuário
 - [ ] Limpeza segura de pedidos Pix não pagos e proteção contra duplicação
 - [ ] Administração de contas, pedidos, dias, bloqueios e blacklist
 

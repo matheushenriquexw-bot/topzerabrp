@@ -129,9 +129,11 @@ export type Database = {
       store_orders: {
         Row: {
           created_at: string
+          duration_days: number | null
           expires_at: string | null
           hidden_at: string | null
           id: string
+          max_servers: number
           nick: string
           payment_attempt: number
           payment_id: string | null
@@ -150,9 +152,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          duration_days?: number | null
           expires_at?: string | null
           hidden_at?: string | null
           id?: string
+          max_servers?: number
           nick: string
           payment_attempt?: number
           payment_id?: string | null
@@ -170,9 +174,11 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          duration_days?: number | null
           expires_at?: string | null
           hidden_at?: string | null
           id?: string
+          max_servers?: number
           nick?: string
           payment_attempt?: number
           payment_id?: string | null
@@ -322,7 +328,7 @@ export type Database = {
         Returns: undefined
       }
       bind_store_server: {
-        Args: { p_id: number; p_nick: string; p_server: string }
+        Args: { p_id: number; p_nick: string; p_server: string; p_user: string }
         Returns: undefined
       }
       check_topzera_nick: {
