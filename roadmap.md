@@ -1,24 +1,14 @@
 # Topzera
 
-## Próxima etapa solicitada
-- [ ] Login exclusivo Discord e foto automática no Supabase externo; validar autorização real
-- [ ] Mostrar teste somente conectado e perfil no canto superior direito
-- [ ] Plano único de R$ 10 e R$ 2,50 por nick: aguarda duração e confirmação da composição do total
-- [ ] Whitelist por BRP 1, 3, 4 e 5 com nicks contratados
-- [ ] Pix no site com prazo de 30 minutos: chave Pix confirmada pelo usuário
-- [ ] Limpeza segura de pedidos Pix não pagos e proteção contra duplicação
-- [ ] Administração de contas, pedidos, dias, bloqueios e blacklist
+## Plano em execução
+- [ ] Simplificar a tela inicial, preservando imagem e identidade; perfil Discord no canto e teste apenas conectado.
+- [ ] Publicar apenas Principal R$ 14,99 (1 nick, suporte em dias úteis, sem atualizações) e Completo R$ 24,99 (2 nicks, atualizações e novidades); R$ 2,50 por nick adicional.
+- [ ] Remover edição manual de foto e nome; manter identidade Discord e saída/troca de conta.
+- [ ] Permitir bloquear, desbloquear e excluir whitelist com confirmação e autorização administrativa.
+- [ ] Validar preços, limites, telas e ações; salvar alterações.
 
-## Entregas existentes
-
-- [x] Loja pública, recursos, planos e imagens
-- [x] Cadastro, login, recuperação e perfis
-- [x] Perfil clean com foto, detalhes da conta e abas de acessos/pedidos; salvamento validado com conta de teste no computador e celular
-- [x] Banco, permissões, teste grátis e whitelist
-- [x] Painel de whitelist, vendas, integrações e administradores
-- [x] Mercado Pago conectado e confirmação implementada
-- [x] Verificação pública SA-MP
-- [x] Testes automáticos e validação pública no computador e celular
-- [ ] Validar conta, ações administrativas e resgate: conta de teste recusada; depende do usuário entrar na prévia
-- [ ] Validar compra e confirmação real: depende de compra pelo usuário com comprador de teste do Mercado Pago
-- [ ] Publicar para disponibilizar retorno de pagamento, notificações externas e verificação de IP do teste
+## Pendências anteriores, fora desta execução
+- [ ] Pix dentro do site e limpeza segura após 30 minutos: fluxo ainda não implementado.
+- [ ] Administração ampliada de pedidos, dias e blacklist: ainda não implementada.
+- [ ] Validar autorização Discord e compra real: dependem de autorização/compra do usuário.
+- [ ] Publicar as alterações para atualizar o site público.

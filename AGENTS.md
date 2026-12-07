@@ -41,3 +41,7 @@ use the editor.
 
 - Paginate administrative database reads through the shared readAll helper; complete history and revenue must not truncate at the Data API row limit.
 - Keep player profile, access and order views in accessible tabs on the authenticated account page, using existing account data and auth metadata so presentation changes do not alter store rules.
+
+- Snapshot price, duration and contracted nick capacity on orders; compute extra nick charges from published plan data on the server so catalog changes cannot change past purchases.
+- Use the existing per-server binding RPC for account activations so ownership, expiry, blocking and capacity checks remain atomic.
+- Keep reversible whitelist state changes and deletion in a tested server-only helper using the caller's RLS client and a fresh admin role check; deletion must never remove payment history.

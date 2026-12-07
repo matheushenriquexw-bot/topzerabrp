@@ -1,0 +1,6 @@
+ALTER TABLE public.store_plans ADD COLUMN IF NOT EXISTS extra_nick_cents integer NOT NULL DEFAULT 250;
+UPDATE public.store_plans SET published=false WHERE published=true;
+INSERT INTO public.store_plans (id,name,description,price_cents,duration_days,features,published,max_servers,extra_nick_cents) VALUES
+('604b756a-e5e8-4a18-bc5c-cd0a3f980101','Principal','O essencial para jogar com Topzera.',1499,NULL,ARRAY['1 nick incluído','Acesso permanente','Suporte em dias úteis','Sem atualizações futuras'],true,1,250),
+('604b756a-e5e8-4a18-bc5c-cd0a3f980102','Completo','Topzera com todas as atualizações e novidades.',2499,NULL,ARRAY['2 nicks incluídos','Acesso permanente','Todas as atualizações e novidades'],true,2,250)
+ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,description=EXCLUDED.description,price_cents=EXCLUDED.price_cents,duration_days=EXCLUDED.duration_days,features=EXCLUDED.features,published=EXCLUDED.published,max_servers=EXCLUDED.max_servers,extra_nick_cents=EXCLUDED.extra_nick_cents;

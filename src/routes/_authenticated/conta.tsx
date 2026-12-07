@@ -10,23 +10,20 @@ import {
   Check,
   Copy,
   Gamepad2,
-  ImagePlus,
-  Loader2,
   LogOut,
   Mail,
   ReceiptText,
   RefreshCw,
-  Save,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { useSignOut } from "@/hooks/use-sign-out";
+import { ServerBinding } from "@/components/topzera/ServerBinding";
 import { useSession } from "@/hooks/use-session";
 import { getAccount, syncOrder } from "@/lib/store.functions";
 import { pageHead } from "@/lib/seo";
 import { accessIsActive, formatPrice } from "@/lib/store-rules";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const options = { queryKey: ["account"], queryFn: () => getAccount() };
@@ -53,9 +50,6 @@ function Account() {
   const qc = useQueryClient();
   const sync = useServerFn(syncOrder);
   const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [name, setName] = useState(data.profile?.display_name ?? "");
-  const [avatar, setAvatar] = useState(data.profile?.avatar_url ?? "");
   const savedName = data.profile?.display_name || "Jogador";
   const initials = (value: string) =>
     value
@@ -67,12 +61,6 @@ function Account() {
       .toUpperCase() || "J";
   const active = data.access.filter((a) => accessIsActive(a.ativo, a.expires_at, Date.now()));
   const pending = data.orders.filter((o) => o.status === "pending").length;
-  const dirty =
-    name !== (data.profile?.display_name ?? "") || avatar !== (data.profile?.avatar_url ?? "");
-  useEffect(() => {
-    setName(data.profile?.display_name ?? "");
-    setAvatar(data.profile?.avatar_url ?? "");
-  }, [data.profile?.display_name, data.profile?.avatar_url]);
   async function refresh() {
     setBusy(true);
     try {
@@ -88,24 +76,6 @@ function Account() {
   useEffect(() => {
     if (data.orders.some((o) => o.status === "pending")) void refresh();
   }, []);
-  async function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!data.profile || saving) return;
-    setSaving(true);
-    try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ display_name: name.trim(), avatar_url: avatar.trim() || null })
-        .eq("id", data.profile.id);
-      if (error) throw error;
-      await qc.invalidateQueries({ queryKey: ["account"] });
-      toast.success("Perfil atualizado com sucesso");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível salvar o perfil");
-    } finally {
-      setSaving(false);
-    }
-  }
   async function copyId() {
     if (!data.profile) return;
     try {
@@ -115,10 +85,7 @@ function Account() {
       toast.error("Não foi possível copiar o ID");
     }
   }
-  async function signOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("Não foi possível sair. Tente novamente.");
-  }
+  const signOut = useSignOut();
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/40">
@@ -271,78 +238,28 @@ function Account() {
           <TabsContent value="perfil" className="mt-8">
             <div className="grid min-w-0 gap-10 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
               <section className="min-w-0">
-                <h2 className="font-body text-lg font-semibold">Editar perfil</h2>
-                <form onSubmit={save} className="mt-6 space-y-6">
-                  <div className="flex min-w-0 items-center gap-4">
-                    <Avatar className="size-16 border">
-                      <AvatarImage
-                        src={avatar || undefined}
-                        alt="Prévia da foto do perfil"
-                        className="object-cover"
-                      />
-                      <AvatarFallback className="bg-secondary font-semibold">
-                        {initials(name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">Foto do jogador</p>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto px-0 py-1"
-                        onClick={() => document.getElementById("player-avatar")?.focus()}
-                      >
-                        <ImagePlus /> Alterar foto
-                      </Button>
-                    </div>
+                <h2 className="font-body text-lg font-semibold">Meu Discord</h2>
+                <div className="mt-6 flex items-center gap-4">
+                  <Avatar className="size-16 border">
+                    <AvatarImage src={data.profile?.avatar_url ?? undefined} alt={savedName} />
+                    <AvatarFallback>{initials(savedName)}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold">{savedName}</p>
+                    <p className="mt-1 break-all text-sm text-muted-foreground">
+                      @{data.profile?.discord_username ?? savedName}
+                    </p>
                   </div>
-                  <label htmlFor="player-name" className="block text-sm font-medium">
-                    Nome de exibição
-                    <Input
-                      id="player-name"
-                      name="name"
-                      required
-                      minLength={2}
-                      maxLength={40}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      autoComplete="nickname"
-                      className="mt-2 h-11 bg-card/40"
-                    />
-                  </label>
-                  <label htmlFor="player-avatar" className="block text-sm font-medium">
-                    Link da foto
-                    <Input
-                      id="player-avatar"
-                      name="avatar"
-                      type="url"
-                      value={avatar}
-                      onChange={(e) => setAvatar(e.target.value)}
-                      placeholder="https://"
-                      className="mt-2 h-11 bg-card/40"
-                    />
-                  </label>
-                  <div className="flex flex-wrap items-center gap-3 border-t pt-5">
-                    <Button type="submit" disabled={!dirty || saving || !data.profile}>
-                      {saving ? <Loader2 className="animate-spin" /> : <Save />}
-                      {saving ? "Salvando..." : "Salvar alterações"}
-                    </Button>
-                    {dirty && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={saving}
-                        onClick={() => {
-                          setName(data.profile?.display_name ?? "");
-                          setAvatar(data.profile?.avatar_url ?? "");
-                        }}
-                      >
-                        Cancelar
-                      </Button>
-                    )}
-                  </div>
-                </form>
+                </div>
+                <dl className="mt-6 border-y py-5">
+                  <dt className="text-xs text-muted-foreground">Discord ID</dt>
+                  <dd className="mt-2 break-all font-mono text-sm">
+                    {data.profile?.discord_id ?? "—"}
+                  </dd>
+                </dl>
+                <Button variant="outline" className="mt-6" onClick={signOut}>
+                  <LogOut /> Sair / conectar outro Discord
+                </Button>
               </section>
               <section className="min-w-0 border-t pt-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
                 <h2 className="font-body text-lg font-semibold">Detalhes da conta</h2>
@@ -437,6 +354,10 @@ function Account() {
                           <dd>{a.expires_at ? date(a.expires_at) : "Permanente"}</dd>
                         </div>
                       </dl>
+                      <ServerBinding
+                        access={a}
+                        servers={data.servers.filter((item) => item.whitelist_id === a.id)}
+                      />
                     </article>
                   );
                 })}

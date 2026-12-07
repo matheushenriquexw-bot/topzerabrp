@@ -7,17 +7,13 @@ import {
   ArrowRight,
   Check,
   ShieldCheck,
-  Zap,
-  Gamepad2,
-  Crosshair,
-  Package,
-  Wrench,
   Gift,
-  Clock3,
-  Infinity as InfinityIcon,
-  ChevronDown,
+  Minus,
+  Plus,
+  Gamepad2,
+  RefreshCw,
+  Headphones,
   LockKeyhole,
-  Monitor,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,46 +25,63 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Header } from "@/components/topzera/Header";
+import { DiscordButton } from "@/components/topzera/DiscordButton";
 import { useSession } from "@/hooks/use-session";
 import { getPlans, checkout, claimTrial } from "@/lib/store.functions";
-import { formatPrice, nickPattern } from "@/lib/store-rules";
+import { formatPrice, nickPattern, purchaseTotal } from "@/lib/store-rules";
+import { BRP_SERVERS, type BrpServer } from "@/lib/discord-rules";
 import { pageHead } from "@/lib/seo";
 import cover from "@/assets/topzera-cover.asset.json";
 const plansQuery = { queryKey: ["plans"], queryFn: () => getPlans() };
 export const Route = createFileRoute("/")({
   head: () => {
     const h = pageHead(
-      "Topzera — Seu jogo em outro nível",
-      "O mod SA-MP Topzera: automação, recursos completos e planos a partir de R$ 9,90. Experimente grátis por 3 dias.",
+      "Topzera — Mod para Brasil Roleplay",
+      "Topzera para SA-MP: Principal por R$ 14,99 ou Completo por R$ 24,99. Nicks adicionais por R$ 2,50 e acesso com Discord.",
     );
     return h;
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(plansQuery),
   component: Store,
 });
-const features = [
-  {
-    icon: Crosshair,
-    title: "Equipar membros",
-    text: "Sua organização pronta para a ação. Equipamento e kits em poucos cliques.",
-  },
-  {
-    icon: Package,
-    title: "Cofre & Caixa Farm",
-    text: "Organize seus recursos com rotinas automáticas de armazenamento.",
-  },
-  {
-    icon: Zap,
-    title: "Auto Fabricar",
-    text: "Mais eficiência na produção. Configure armas, quantidades e destino.",
-  },
-  {
-    icon: Wrench,
-    title: "Controle completo",
-    text: "Atalhos, notificações e configurações do seu jeito, em um único menu.",
-  },
-];
+function ServerSelect({
+  value,
+  onChange,
+  label,
+}: {
+  value: BrpServer;
+  onChange: (value: BrpServer) => void;
+  label: string;
+}) {
+  return (
+    <Select
+      value={value}
+      onValueChange={(v) => {
+        const s = BRP_SERVERS.find((s) => s === v);
+        if (s) onChange(s);
+      }}
+    >
+      <SelectTrigger aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {BRP_SERVERS.map((s) => (
+          <SelectItem key={s} value={s}>
+            Brasil Roleplay {s}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 function Store() {
   const { data: plans } = useSuspenseQuery(plansQuery);
   const { session } = useSession();
@@ -76,23 +89,25 @@ function Store() {
   const trial = useServerFn(claimTrial);
   const [selected, setSelected] = useState<(typeof plans)[number] | null>(null);
   const [nick, setNick] = useState("");
+  const [count, setCount] = useState(1);
+  const [server, setServer] = useState<BrpServer>("1");
+  const [trialServer, setTrialServer] = useState<BrpServer>("1");
   const [trialNick, setTrialNick] = useState("");
   const [busy, setBusy] = useState(false);
+  const total = selected
+    ? purchaseTotal(selected.price_cents, selected.extra_nick_cents, count, selected.max_servers)
+    : 0;
   async function startTrial() {
-    if (!nickPattern.test(trialNick)) {
+    if (!session || !nickPattern.test(trialNick)) {
       toast.error("Informe um nick válido, de 3 a 24 caracteres.");
-      return;
-    }
-    if (!session) {
-      toast.info("Entre ou crie sua conta para resgatar o teste.");
       return;
     }
     setBusy(true);
     try {
-      await trial({ data: { nick: trialNick } });
+      await trial({ data: { nick: trialNick, server: trialServer } });
       toast.success("Teste liberado! Você tem 3 dias de acesso.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível liberar");
+      toast.error(e instanceof Error ? e.message : "Não foi possível liberar.");
     } finally {
       setBusy(false);
     }
@@ -104,10 +119,10 @@ function Store() {
     }
     setBusy(true);
     try {
-      const r = await buy({ data: { nick, planId: selected.id, origin: window.location.origin } });
+      const r = await buy({ data: { nick, planId: selected.id, server, nickCount: count } });
       window.location.assign(r.url);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível abrir o pagamento");
+      toast.error(e instanceof Error ? e.message : "Não foi possível abrir o pagamento.");
     } finally {
       setBusy(false);
     }
@@ -116,246 +131,185 @@ function Store() {
     <>
       <Header />
       <main>
-        <section className="relative min-h-[600px] overflow-hidden border-b">
+        <section className="relative overflow-hidden border-b">
           <img
             src={cover.url}
-            alt="Rua de Los Santos com personagem e lowrider, inspirada em San Andreas"
+            alt="Personagem e lowrider em Los Santos, inspirado em San Andreas"
             className="absolute inset-0 h-full w-full object-cover object-right"
           />
           <div className="hero-shade absolute inset-0" />
-          <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-36 md:pt-40">
-            <div className="mb-5 inline-flex items-center gap-2 border border-primary/40 bg-background/50 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" /> SA-MP · MoonLoader · v2.8.0
-            </div>
-            <h1 className="font-display text-7xl leading-[.95] sm:text-8xl">
+          <div className="relative mx-auto max-w-7xl px-5 py-16 sm:px-8 md:py-20">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-success" /> Brasil Roleplay · SA-MP
+            </p>
+            <h1 className="mt-5 font-display text-7xl leading-none sm:text-8xl">
               TOPZERA<span className="text-primary">.</span>
             </h1>
-            <h2 className="mt-3 text-4xl leading-tight sm:text-5xl">
-              SEU JOGO.
+            <p className="mt-4 max-w-sm text-2xl font-semibold">
+              Menos repetição.
               <br />
-              EM OUTRO <span className="text-primary">NÍVEL.</span>
-            </h2>
-            <p className="mt-5 max-w-[390px] text-base leading-relaxed text-muted-foreground">
-              Menos repetição. Mais ação. O mod completo para transformar sua experiência no San
-              Andreas Multiplayer.
+              Mais jogo.
+            </p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Seu mod para Brasil Roleplay. Escolha seu plano e leve o Topzera para o seu nick.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-12">
+              <Button asChild size="lg">
                 <a href="#planos">
-                  Escolher meu plano <ArrowUpRight />
+                  Ver planos <ArrowUpRight />
                 </a>
               </Button>
-              <Button asChild variant="outline" size="lg" className="h-12 bg-background/40">
-                <a href="#teste">
-                  Testar grátis <ArrowRight />
-                </a>
-              </Button>
+              {session && (
+                <Button asChild variant="outline" size="lg" className="bg-background/40">
+                  <a href="#teste">
+                    Teste grátis <ArrowRight />
+                  </a>
+                </Button>
+              )}
             </div>
-            <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="size-4 text-success" /> Acesso protegido
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Zap className="size-4 text-accent" /> Liberação automática
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Monitor className="size-4" /> Feito para SA-MP
-              </span>
-            </div>
+            <p className="mt-7 flex items-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="size-4 text-success" /> Acesso permanente · Pagamento único
+            </p>
           </div>
         </section>
-        <div className="border-b bg-card">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-5 py-5">
-            <span className="font-display text-xl">O PRÓXIMO NÍVEL COMEÇA AQUI</span>
-            <div className="flex flex-wrap gap-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <Gamepad2 className="size-4 text-primary" /> Um mod. Tudo que importa.
-              </span>
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-primary" /> Seu nick, seu acesso.
-              </span>
+        <section id="planos" className="scroll-mt-6 border-b">
+          <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8 md:py-14">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase text-primary">Escolha seu acesso</p>
+                <h2 className="mt-2 font-body text-3xl font-semibold">
+                  Seu próximo nível começa aqui.
+                </h2>
+              </div>
+              <span className="text-sm text-muted-foreground">BRP 1, 3, 4 e 5</span>
             </div>
-          </div>
-        </div>
-        <section id="recursos" className="mx-auto max-w-7xl px-5 py-16">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-primary">
-                POTÊNCIA NO SEU JOGO
-              </p>
-              <h2 className="mt-2 text-4xl md:text-5xl">MENOS CLIQUES. MAIS TOPZERA.</h2>
-            </div>
-            <span className="hidden text-xs text-muted-foreground md:block">01 — RECURSOS</span>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map((f) => (
-              <article
-                key={f.title}
-                className="group rounded border bg-card p-6 transition-colors hover:border-primary/50"
-              >
-                <f.icon className="mb-6 size-7 text-primary" />
-                <h3 className="text-2xl">{f.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section id="planos" className="border-y bg-card/30">
-          <div className="mx-auto max-w-7xl px-5 py-16">
-            <div className="text-center">
-              <p className="text-xs font-bold uppercase tracking-widest text-primary">
-                SEU ACESSO AO TOPZERA
-              </p>
-              <h2 className="mt-2 text-5xl">ESCOLHA SEU PRÓXIMO NÍVEL.</h2>
-              <p className="mt-3 text-muted-foreground">
-                Todos os recursos. Sem limitações. No tempo que você escolher.
-              </p>
-            </div>
-            <div className="mt-10 grid gap-5 md:grid-cols-3">
-              {plans.map((p, i) => (
+            <div className="mt-8 grid gap-5 md:grid-cols-2">
+              {plans.map((p) => (
                 <article
                   key={p.id}
-                  className={`relative rounded border bg-card p-7 ${i === 1 ? "border-primary glow" : ""}`}
+                  className={`relative flex flex-col rounded-lg border bg-card/40 p-6 sm:p-8 ${p.max_servers === 2 ? "border-primary/60" : ""}`}
                 >
-                  {i === 1 && (
-                    <span className="absolute inset-x-0 -top-3 mx-auto w-fit bg-primary px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
-                      MAIS ESCOLHIDO
-                    </span>
-                  )}
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-3xl uppercase">{p.name}</h3>
-                    {i === 2 ? (
-                      <InfinityIcon className="size-5 text-primary" />
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-body text-xl font-semibold">{p.name}</h3>
+                    {p.max_servers === 2 ? (
+                      <RefreshCw className="size-5 text-primary" />
                     ) : (
-                      <Clock3 className="size-5 text-muted-foreground" />
+                      <Gamepad2 className="size-5 text-muted-foreground" />
                     )}
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
-                  <div className="my-6 flex items-baseline gap-1">
+                  <div className="my-6 flex items-baseline gap-2">
                     <span className="text-sm text-muted-foreground">R$</span>
-                    <strong className="text-5xl font-semibold">{formatPrice(p.price_cents)}</strong>
-                    <span className="ml-1 text-xs text-muted-foreground">
-                      {p.duration_days ? "/ período" : "/ uma vez"}
-                    </span>
+                    <strong className="text-4xl font-semibold">{formatPrice(p.price_cents)}</strong>
+                    <span className="text-xs text-muted-foreground">uma vez</span>
                   </div>
-                  <ul className="space-y-3 border-t pt-6">
+                  <ul className="flex-1 space-y-3 border-t pt-5">
                     {p.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2 text-sm">
-                        <Check className="size-4 text-success" />
+                      <li key={f} className="flex items-start gap-2 text-sm">
+                        <Check className="mt-0.5 size-4 shrink-0 text-success" />
                         {f}
                       </li>
                     ))}
                   </ul>
                   <Button
-                    onClick={() => setSelected(p)}
-                    variant={i === 1 ? "default" : "secondary"}
                     className="mt-7 h-11 w-full"
+                    variant={p.max_servers === 2 ? "default" : "secondary"}
+                    onClick={() => {
+                      setCount(p.max_servers);
+                      setSelected(p);
+                    }}
                   >
-                    {i === 2 ? "Garantir acesso permanente" : "Escolher plano"}
-                    <ArrowUpRight />
+                    Escolher {p.name} <ArrowUpRight />
                   </Button>
                 </article>
               ))}
             </div>
-            <p className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-              <LockKeyhole className="size-3.5" /> Pagamento seguro com Mercado Pago · Pix, cartão e
-              boleto
-            </p>
-          </div>
-        </section>
-        <section
-          id="teste"
-          className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 md:grid-cols-2"
-        >
-          <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
-              <Gift className="size-4" /> PRIMEIRO, EXPERIMENTE
-            </p>
-            <h2 className="mt-3 text-5xl">
-              3 DIAS GRÁTIS.
-              <br />O JOGO É SEU.
-            </h2>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Conheça o Topzera antes de escolher seu plano. Todos os recursos disponíveis por 3
-              dias, sem cartão de crédito.
-            </p>
-          </div>
-          <div className="border-l-2 border-accent pl-6">
-            <label htmlFor="trial-nick" className="text-sm font-semibold">
-              Seu nick no SA-MP
-            </label>
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-              <Input
-                id="trial-nick"
-                placeholder="Nome_Sobrenome"
-                value={trialNick}
-                onChange={(e) => setTrialNick(e.target.value)}
-                className="h-11"
-              />
-              <Button disabled={busy} onClick={startTrial} size="lg" className="h-11">
-                Resgatar teste <ArrowRight />
-              </Button>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2">
+                <Plus className="size-4" /> Nick adicional por R$ 2,50 · até 4 servidores
+              </span>
+              <span className="flex items-center gap-2">
+                <LockKeyhole className="size-3.5" /> Mercado Pago
+              </span>
             </div>
-            {!session && (
-              <p className="mt-3 text-xs text-muted-foreground">
-                <Link to="/login" className="text-primary">
-                  Entre na sua conta
-                </Link>{" "}
-                ou{" "}
-                <Link to="/cadastro" className="text-primary">
-                  cadastre-se
-                </Link>{" "}
-                para resgatar.
-              </p>
-            )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              Um teste por conta, conexão e nick. Disponível apenas para novos nicks.
-            </p>
           </div>
         </section>
-        <section className="border-t">
-          <div className="mx-auto max-w-7xl px-5 py-12">
-            <h2 className="text-3xl">ANTES DE ENTRAR NO JOGO</h2>
-            <div className="mt-6 grid gap-x-12 md:grid-cols-2">
-              {[
-                [
-                  "Como meu acesso é liberado?",
-                  "Após a confirmação do pagamento, seu nick entra automaticamente na whitelist. Pix e cartão normalmente são confirmados rapidamente; boleto pode levar mais tempo.",
-                ],
-                [
-                  "O que preciso para usar o Topzera?",
-                  "GTA San Andreas para PC, SA-MP e MoonLoader com as bibliotecas exigidas pelo mod. O Topzera foi desenvolvido para esse ambiente.",
-                ],
-                [
-                  "O plano permanente precisa de renovação?",
-                  "Não. O plano permanente libera acesso vitalício ao Topzera, sem cobrança recorrente.",
-                ],
-                [
-                  "Posso renovar o meu plano?",
-                  "Sim. Compre novamente usando sua conta e o mesmo nick. O novo período é acrescentado ao acesso existente.",
-                ],
-              ].map(([q, a]) => (
-                <details key={q} className="border-b py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
-                    {q}
-                    <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p>
-                </details>
-              ))}
+        {session && (
+          <section id="teste" className="border-b">
+            <div className="mx-auto grid max-w-5xl gap-6 px-5 py-10 sm:px-8 md:grid-cols-2">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-semibold text-accent">
+                  <Gift className="size-4" /> 3 dias por nossa conta
+                </p>
+                <h2 className="mt-2 font-body text-2xl font-semibold">Experimente o Topzera.</h2>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Um teste por conta, conexão e nick novo.
+                </p>
+              </div>
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void startTrial();
+                }}
+              >
+                <ServerSelect
+                  value={trialServer}
+                  onChange={setTrialServer}
+                  label="Servidor do teste"
+                />
+                <Input
+                  aria-label="Nick para teste"
+                  placeholder="Nome_Sobrenome"
+                  value={trialNick}
+                  onChange={(e) => setTrialNick(e.target.value)}
+                  required
+                />
+                <Button type="submit" disabled={busy} className="w-full">
+                  Resgatar teste <ArrowRight />
+                </Button>
+              </form>
+            </div>
+          </section>
+        )}
+        <section>
+          <div className="mx-auto grid max-w-5xl gap-6 px-5 py-9 sm:px-8 sm:grid-cols-3">
+            <div className="flex gap-3">
+              <Gamepad2 className="size-5 shrink-0 text-primary" />
+              <div>
+                <h2 className="font-body text-sm font-semibold">Feito para Brasil Roleplay</h2>
+                <p className="mt-1 text-xs text-muted-foreground">SA-MP e MoonLoader no PC.</p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <ShieldCheck className="size-5 shrink-0 text-success" />
+              <div>
+                <h2 className="font-body text-sm font-semibold">Seu nick, seu acesso</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Ativação por servidor na sua conta.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Headphones className="size-5 shrink-0 text-accent" />
+              <div>
+                <h2 className="font-body text-sm font-semibold">Conta conectada ao Discord</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Seu perfil e seus pedidos juntos.
+                </p>
+              </div>
             </div>
           </div>
         </section>
       </main>
-      <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-5 py-7">
-          <Link to="/" className="font-display text-2xl">
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 sm:px-8">
+          <Link to="/" className="font-display text-xl">
             TOP<span className="text-primary">ZERA</span>
           </Link>
           <p className="text-xs text-muted-foreground">
-            © 2026 Topzera. Não afiliado à Rockstar Games.
+            © 2026 Topzera · Não afiliado à Rockstar Games.
           </p>
-          <span className="text-xs text-muted-foreground">FEITO PARA QUEM JOGA.</span>
         </div>
       </footer>
       <Dialog
@@ -366,39 +320,83 @@ function Store() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-3xl">TOPZERA · {selected?.name}</DialogTitle>
+            <DialogTitle className="font-body text-xl font-semibold">
+              Topzera · {selected?.name}
+            </DialogTitle>
             <DialogDescription>
-              R$ {selected ? formatPrice(selected.price_cents) : ""} · Liberação após confirmação do
-              pagamento.
+              Acesso permanente · Liberação após confirmação do pagamento.
             </DialogDescription>
           </DialogHeader>
-          {session ? (
-            <>
-              <label htmlFor="purchase-nick" className="text-sm font-semibold">
-                Nick que receberá o acesso
+          {session && selected ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void purchase();
+              }}
+              className="space-y-5"
+            >
+              <div className="flex items-center justify-between gap-3 border-y py-4">
+                <div>
+                  <p className="text-sm font-semibold">Quantidade de nicks</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {selected.max_servers} incluído(s) · extra R${" "}
+                    {formatPrice(selected.extra_nick_cents)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Remover nick"
+                    disabled={count <= selected.max_servers}
+                    onClick={() => setCount(count - 1)}
+                  >
+                    <Minus />
+                  </Button>
+                  <span className="w-4 text-center font-semibold">{count}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Adicionar nick"
+                    disabled={count >= 4}
+                    onClick={() => setCount(count + 1)}
+                  >
+                    <Plus />
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium">Primeiro servidor</label>
+                <ServerSelect value={server} onChange={setServer} label="Servidor da compra" />
+              </div>
+              <label className="block text-sm font-medium" htmlFor="purchase-nick">
+                Primeiro nick
+                <Input
+                  id="purchase-nick"
+                  className="mt-2"
+                  placeholder="Nome_Sobrenome"
+                  value={nick}
+                  onChange={(e) => setNick(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={24}
+                />
               </label>
-              <Input
-                id="purchase-nick"
-                placeholder="Nome_Sobrenome"
-                value={nick}
-                onChange={(e) => setNick(e.target.value)}
-              />
-              <Button disabled={busy} onClick={purchase}>
+              <div className="flex justify-between border-t pt-4">
+                <span>Total</span>
+                <strong>R$ {formatPrice(total)}</strong>
+              </div>
+              <Button type="submit" disabled={busy} className="w-full">
                 {busy ? "Abrindo pagamento..." : "Pagar com Mercado Pago"}
                 <ArrowUpRight />
               </Button>
-            </>
+            </form>
           ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Entre na sua conta para vincular seu nick ao plano.
-              </p>
-              <Button asChild className="w-full">
-                <Link to="/login">Entrar para comprar</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/cadastro">Criar conta</Link>
-              </Button>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Conecte seu Discord para comprar.</p>
+              <DiscordButton className="w-full" />
             </div>
           )}
         </DialogContent>

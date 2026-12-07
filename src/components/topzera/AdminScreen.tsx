@@ -12,6 +12,8 @@ import {
   Search,
   Plus,
   Ban,
+  Trash2,
+  ShieldOff,
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -195,15 +197,37 @@ export function AdminScreen({
                       <Button
                         variant="ghost"
                         size="icon"
-                        title="Revogar acesso"
-                        aria-label={`Revogar ${w.nick}`}
-                        disabled={!w.ativo || busy}
+                        title={w.ativo ? "Bloquear acesso" : "Desbloquear acesso"}
+                        aria-label={`${w.ativo ? "Bloquear" : "Desbloquear"} ${w.nick}`}
+                        disabled={busy}
                         onClick={() => {
-                          if (window.confirm(`Revogar o acesso de ${w.nick}?`))
-                            run({ action: "revoke", id: w.id });
+                          if (
+                            window.confirm(
+                              `${w.ativo ? "Bloquear" : "Desbloquear"} o acesso de ${w.nick}?`,
+                            )
+                          )
+                            run({ action: w.ativo ? "block" : "unblock", id: w.id });
                         }}
                       >
-                        <Ban />
+                        {w.ativo ? <Ban /> : <ShieldOff />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive"
+                        title="Excluir whitelist"
+                        aria-label={`Excluir ${w.nick}`}
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Excluir permanentemente ${w.nick} e suas ativações? O histórico de pagamentos será preservado.`,
+                            )
+                          )
+                            run({ action: "delete", id: w.id });
+                        }}
+                      >
+                        <Trash2 />
                       </Button>
                     </td>
                   </tr>

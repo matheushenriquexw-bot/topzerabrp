@@ -208,6 +208,7 @@ export type Database = {
         Row: {
           description: string
           duration_days: number | null
+          extra_nick_cents: number
           features: string[]
           id: string
           max_servers: number
@@ -219,6 +220,7 @@ export type Database = {
         Insert: {
           description: string
           duration_days?: number | null
+          extra_nick_cents?: number
           features?: string[]
           id?: string
           max_servers?: number
@@ -229,6 +231,7 @@ export type Database = {
         Update: {
           description?: string
           duration_days?: number | null
+          extra_nick_cents?: number
           features?: string[]
           id?: string
           max_servers?: number
