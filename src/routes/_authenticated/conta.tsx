@@ -20,7 +20,8 @@ import {
 import { useSignOut } from "@/hooks/use-sign-out";
 import { ServerBinding } from "@/components/topzera/ServerBinding";
 import { useSession } from "@/hooks/use-session";
-import { getAccount, syncOrder } from "@/lib/store.functions";
+import { getAccount, syncOrder, getDownloads } from "@/lib/store.functions";
+import { useQuery } from "@tanstack/react-query";
 import { pageHead } from "@/lib/seo";
 import { accessIsActive, formatPrice } from "@/lib/store-rules";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,8 @@ function Account() {
   const { session } = useSession();
   const qc = useQueryClient();
   const sync = useServerFn(syncOrder);
+  const dl = useServerFn(getDownloads);
+  const files = useQuery({ queryKey: ["downloads"], queryFn: () => dl() });
   const [busy, setBusy] = useState(false);
   const savedName = data.profile?.display_name || "Jogador";
   const initials = (value: string) =>
@@ -319,6 +322,25 @@ function Account() {
             </div>
           </TabsContent>
           <TabsContent value="acessos" className="mt-8">
+            <div className="mb-8 rounded-lg border p-5">
+              <h2 className="font-body text-lg font-semibold">Downloads</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Coloque o arquivo na pasta <strong>moonloader</strong> do seu jogo.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {files.data?.length ? (
+                  files.data.map((f) => (
+                    <Button asChild key={f.url}>
+                      <a href={f.url}>Baixar {f.name}</a>
+                    </Button>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {files.isLoading ? "Carregando..." : "Nenhum arquivo liberado ainda."}
+                  </p>
+                )}
+              </div>
+            </div>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
               <h2 className="font-body text-lg font-semibold">Meus acessos</h2>
               <Button asChild variant="outline" size="sm">

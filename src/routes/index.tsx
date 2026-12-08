@@ -105,7 +105,7 @@ function Store() {
     setBusy(true);
     try {
       await trial({ data: { nick: trialNick, server: trialServer } });
-      toast.success("Teste liberado! Você tem 3 dias de acesso.");
+      toast.success("Solicitação enviada! Aguarde a análise do administrador.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível liberar.");
     } finally {
@@ -239,11 +239,11 @@ function Store() {
             <div className="mx-auto grid max-w-5xl gap-6 px-5 py-10 sm:px-8 md:grid-cols-2">
               <div>
                 <p className="flex items-center gap-2 text-sm font-semibold text-accent">
-                  <Gift className="size-4" /> 3 dias por nossa conta
+                  <Gift className="size-4" /> Teste grátis sob análise
                 </p>
                 <h2 className="mt-2 font-body text-2xl font-semibold">Experimente o Topzera.</h2>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Um teste por conta, conexão e nick novo.
+                  Solicite o teste; após aprovação o download fica no seu perfil. Um por conta, conexão e nick novo.
                 </p>
               </div>
               <form
@@ -266,7 +266,7 @@ function Store() {
                   required
                 />
                 <Button type="submit" disabled={busy} className="w-full">
-                  Resgatar teste <ArrowRight />
+                  Solicitar teste <ArrowRight />
                 </Button>
               </form>
             </div>

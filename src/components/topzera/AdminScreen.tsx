@@ -15,22 +15,27 @@ import {
   Trash2,
   ShieldOff,
   ShieldCheck,
+  Gift,
+  FileDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAdmin, adminAction } from "@/lib/store.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { formatPrice, accessIsActive } from "@/lib/store-rules";
 export const adminOptions = { queryKey: ["admin"], queryFn: () => getAdmin() };
 const nav = [
   { to: "/admin/whitelist", name: "Whitelist", icon: Users },
   { to: "/admin/vendas", name: "Vendas", icon: ShoppingBag },
+  { to: "/admin/testes", name: "Testes", icon: Gift },
+  { to: "/admin/arquivos", name: "Arquivos", icon: FileDown },
   { to: "/admin/integracoes", name: "Integrações", icon: Plug },
   { to: "/admin/configuracoes", name: "Configurações", icon: Settings },
 ] as const;
 export function AdminScreen({
   view,
 }: {
-  view: "whitelist" | "vendas" | "integracoes" | "configuracoes";
+  view: "whitelist" | "vendas" | "testes" | "arquivos" | "integracoes" | "configuracoes";
 }) {
   const { data } = useSuspenseQuery(adminOptions);
   const action = useServerFn(adminAction);
@@ -50,6 +55,17 @@ export function AdminScreen({
     } finally {
       setBusy(false);
     }
+  }
+  async function upload(key: string, file: File) {
+    const path = `${key}/${Date.now()}-${file.name.replace(/[^\w.\-]/g, "_")}`;
+    setBusy(true);
+    const up = await supabase.storage.from("downloads").upload(path, file);
+    setBusy(false);
+    if (up.error) {
+      toast.error(up.error.message);
+      return;
+    }
+    await run({ action: "set_download", key, path, fileName: file.name });
   }
   const wl = data.whitelist.filter((w) => w.nick.toLowerCase().includes(search.toLowerCase()));
   const orders = data.orders.filter((o) =>
@@ -131,6 +147,18 @@ export function AdminScreen({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            {view === "vendas" && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Remover todos os pedidos não pagos com mais de 30 minutos?"))
+                    run({ action: "purge_pending" });
+                }}
+              >
+                <Trash2 /> Limpar não pagos (+30 min)
+              </Button>
+            )}
             {view === "whitelist" && (
               <Button onClick={() => setAdding(!adding)}>
                 <Plus /> Adicionar nick
@@ -245,7 +273,7 @@ export function AdminScreen({
             <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>
-                  {["Data", "Nick", "Plano", "Valor", "Status", "Pagamento"].map((t) => (
+                  {["Data", "Nick", "Plano", "Valor", "Status", "Pagamento", ""].map((t) => (
                     <th className="p-3" key={t}>
                       {t}
                     </th>
@@ -270,12 +298,109 @@ export function AdminScreen({
                       }
                     </td>
                     <td className="p-3">{o.payment_id ?? "—"}</td>
+                    <td>
+                      {o.status === "pending" && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive"
+                          aria-label={`Remover pedido de ${o.nick}`}
+                          disabled={busy}
+                          onClick={() => {
+                            if (window.confirm(`Remover o pedido não pago de ${o.nick}?`))
+                              run({ action: "delete_order", id: o.id });
+                          }}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {!orders.length && (
               <p className="py-12 text-center text-muted-foreground">Nenhum pedido encontrado.</p>
+            )}
+          </div>
+        )}
+        {view === "testes" && (
+          <div className="mt-8 divide-y">
+            {data.trials.map((t) => {
+              const p = data.profiles.find((x) => x.id === t.user_id);
+              return (
+                <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {t.nick} · BRP {t.server}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {p?.display_name || p?.email || t.user_id} ·{" "}
+                      {new Date(t.created_at).toLocaleString("pt-BR")} ·{" "}
+                      {{ pending: "Aguardando", approved: "Liberado", rejected: "Recusado" }[t.status] ?? t.status}
+                    </p>
+                  </div>
+                  {t.status === "pending" && (
+                    <div className="flex gap-2">
+                      <Button
+                        disabled={busy}
+                        onClick={() => {
+                          const d = window.prompt("Quantos dias de teste liberar?", "3");
+                          const days = Number(d);
+                          if (d && Number.isInteger(days) && days > 0)
+                            run({ action: "approve_trial", id: t.id, days });
+                        }}
+                      >
+                        Liberar
+                      </Button>
+                      <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                          if (window.confirm(`Recusar o teste de ${t.nick}?`))
+                            run({ action: "reject_trial", id: t.id });
+                        }}
+                      >
+                        Recusar
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {!data.trials.length && (
+              <p className="py-12 text-center text-muted-foreground">Nenhuma solicitação de teste.</p>
+            )}
+          </div>
+        )}
+        {view === "arquivos" && (
+          <div className="mt-8 divide-y">
+            {[...data.plans.map((p) => ({ key: p.id, name: p.name })), { key: "trial", name: "Teste grátis" }].map(
+              (item) => {
+                const cur = data.downloads.find((d) => d.key === item.key);
+                return (
+                  <div key={item.key} className="flex flex-wrap items-center justify-between gap-3 py-5">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {cur ? `Atual: ${cur.file_name}` : "Nenhum arquivo enviado"}
+                      </p>
+                    </div>
+                    <label className="text-sm">
+                      <span className="sr-only">Enviar arquivo para {item.name}</span>
+                      <Input
+                        type="file"
+                        disabled={busy}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void upload(item.key, f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                );
+              },
             )}
           </div>
         )}

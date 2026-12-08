@@ -18,8 +18,10 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedContaRouteImport } from './routes/_authenticated/conta'
 import { Route as AuthIndexRouteImport } from './routes/auth.index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthenticatedAdminArquivosRouteImport } from './routes/_authenticated/admin/arquivos'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin/configuracoes'
 import { Route as AuthenticatedAdminIntegracoesRouteImport } from './routes/_authenticated/admin/integracoes'
+import { Route as AuthenticatedAdminTestesRouteImport } from './routes/_authenticated/admin/testes'
 import { Route as AuthenticatedAdminVendasRouteImport } from './routes/_authenticated/admin/vendas'
 import { Route as AuthenticatedAdminWhitelistRouteImport } from './routes/_authenticated/admin/whitelist'
 import { Route as ApiPublicCheckRouteImport } from './routes/api/public/check'
@@ -69,6 +71,12 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthenticatedAdminArquivosRoute =
+  AuthenticatedAdminArquivosRouteImport.update({
+    id: '/admin/arquivos',
+    path: '/admin/arquivos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminConfiguracoesRoute =
   AuthenticatedAdminConfiguracoesRouteImport.update({
     id: '/admin/configuracoes',
@@ -79,6 +87,12 @@ const AuthenticatedAdminIntegracoesRoute =
   AuthenticatedAdminIntegracoesRouteImport.update({
     id: '/admin/integracoes',
     path: '/admin/integracoes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminTestesRoute =
+  AuthenticatedAdminTestesRouteImport.update({
+    id: '/admin/testes',
+    path: '/admin/testes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminVendasRoute =
@@ -114,8 +128,10 @@ export interface FileRoutesByFullPath {
   '/conta': typeof AuthenticatedContaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/': typeof AuthIndexRoute
+  '/admin/arquivos': typeof AuthenticatedAdminArquivosRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/integracoes': typeof AuthenticatedAdminIntegracoesRoute
+  '/admin/testes': typeof AuthenticatedAdminTestesRoute
   '/admin/vendas': typeof AuthenticatedAdminVendasRoute
   '/admin/whitelist': typeof AuthenticatedAdminWhitelistRoute
   '/api/public/check': typeof ApiPublicCheckRoute
@@ -129,8 +145,10 @@ export interface FileRoutesByTo {
   '/conta': typeof AuthenticatedContaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth': typeof AuthIndexRoute
+  '/admin/arquivos': typeof AuthenticatedAdminArquivosRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/integracoes': typeof AuthenticatedAdminIntegracoesRoute
+  '/admin/testes': typeof AuthenticatedAdminTestesRoute
   '/admin/vendas': typeof AuthenticatedAdminVendasRoute
   '/admin/whitelist': typeof AuthenticatedAdminWhitelistRoute
   '/api/public/check': typeof ApiPublicCheckRoute
@@ -147,8 +165,10 @@ export interface FileRoutesById {
   '/_authenticated/conta': typeof AuthenticatedContaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/': typeof AuthIndexRoute
+  '/_authenticated/admin/arquivos': typeof AuthenticatedAdminArquivosRoute
   '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/admin/integracoes': typeof AuthenticatedAdminIntegracoesRoute
+  '/_authenticated/admin/testes': typeof AuthenticatedAdminTestesRoute
   '/_authenticated/admin/vendas': typeof AuthenticatedAdminVendasRoute
   '/_authenticated/admin/whitelist': typeof AuthenticatedAdminWhitelistRoute
   '/api/public/check': typeof ApiPublicCheckRoute
@@ -165,8 +185,10 @@ export interface FileRouteTypes {
     | '/conta'
     | '/auth/callback'
     | '/auth/'
+    | '/admin/arquivos'
     | '/admin/configuracoes'
     | '/admin/integracoes'
+    | '/admin/testes'
     | '/admin/vendas'
     | '/admin/whitelist'
     | '/api/public/check'
@@ -180,8 +202,10 @@ export interface FileRouteTypes {
     | '/conta'
     | '/auth/callback'
     | '/auth'
+    | '/admin/arquivos'
     | '/admin/configuracoes'
     | '/admin/integracoes'
+    | '/admin/testes'
     | '/admin/vendas'
     | '/admin/whitelist'
     | '/api/public/check'
@@ -197,8 +221,10 @@ export interface FileRouteTypes {
     | '/_authenticated/conta'
     | '/auth/callback'
     | '/auth/'
+    | '/_authenticated/admin/arquivos'
     | '/_authenticated/admin/configuracoes'
     | '/_authenticated/admin/integracoes'
+    | '/_authenticated/admin/testes'
     | '/_authenticated/admin/vendas'
     | '/_authenticated/admin/whitelist'
     | '/api/public/check'
@@ -281,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_authenticated/admin/arquivos': {
+      id: '/_authenticated/admin/arquivos'
+      path: '/admin/arquivos'
+      fullPath: '/admin/arquivos'
+      preLoaderRoute: typeof AuthenticatedAdminArquivosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/configuracoes': {
       id: '/_authenticated/admin/configuracoes'
       path: '/admin/configuracoes'
@@ -293,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/integracoes'
       fullPath: '/admin/integracoes'
       preLoaderRoute: typeof AuthenticatedAdminIntegracoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/testes': {
+      id: '/_authenticated/admin/testes'
+      path: '/admin/testes'
+      fullPath: '/admin/testes'
+      preLoaderRoute: typeof AuthenticatedAdminTestesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/vendas': {
@@ -328,16 +368,20 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedContaRoute: typeof AuthenticatedContaRoute
+  AuthenticatedAdminArquivosRoute: typeof AuthenticatedAdminArquivosRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminIntegracoesRoute: typeof AuthenticatedAdminIntegracoesRoute
+  AuthenticatedAdminTestesRoute: typeof AuthenticatedAdminTestesRoute
   AuthenticatedAdminVendasRoute: typeof AuthenticatedAdminVendasRoute
   AuthenticatedAdminWhitelistRoute: typeof AuthenticatedAdminWhitelistRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContaRoute: AuthenticatedContaRoute,
+  AuthenticatedAdminArquivosRoute: AuthenticatedAdminArquivosRoute,
   AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
   AuthenticatedAdminIntegracoesRoute: AuthenticatedAdminIntegracoesRoute,
+  AuthenticatedAdminTestesRoute: AuthenticatedAdminTestesRoute,
   AuthenticatedAdminVendasRoute: AuthenticatedAdminVendasRoute,
   AuthenticatedAdminWhitelistRoute: AuthenticatedAdminWhitelistRoute,
 }

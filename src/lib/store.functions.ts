@@ -58,12 +58,21 @@ export const claimTrial = createServerFn({ method: "POST" })
       "",
     );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("claim_store_trial", {
-      p_user: context.userId,
-      p_nick: data.nick,
-      p_ip: hash,
-      p_server: data.server,
-    });
+    const blocked = await supabaseAdmin.rpc("store_is_blocked", { p_user: context.userId, p_nick: data.nick });
+    if (blocked.error || blocked.data) throw new Error("Conta ou nick bloqueado.");
+    const esc = data.nick.replaceAll("_", "\\_");
+    const [used, srv] = await Promise.all([
+      supabaseAdmin.from("cloud_whitelist").select("id").ilike("nick", esc).limit(1),
+      supabaseAdmin.from("whitelist_servers").select("id").ilike("nick", esc).limit(1),
+    ]);
+    if (used.data?.length || srv.data?.length) throw new Error("Este nick já possui ou já teve acesso.");
+    const claim = await supabaseAdmin
+      .from("trial_claims")
+      .insert({ user_id: context.userId, ip_hash: hash, nick: data.nick.toLowerCase() });
+    if (claim.error) throw new Error("Teste já solicitado por esta conta, conexão ou nick.");
+    const { error } = await supabaseAdmin
+      .from("trial_requests")
+      .insert({ user_id: context.userId, nick: data.nick, server: data.server });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -177,7 +186,7 @@ export const getAdmin = createServerFn({ method: "POST" })
       _role: "admin",
     });
     if (!role.data) throw new Error("Acesso exclusivo para administradores.");
-    const [wl, orders, profiles, roles] = await Promise.all([
+    const [wl, orders, profiles, roles, trials, downloads] = await Promise.all([
       readAll((from, to) =>
         context.supabase
           .from("cloud_whitelist")
@@ -205,8 +214,21 @@ export const getAdmin = createServerFn({ method: "POST" })
           .order("id")
           .range(from, to),
       ),
+      readAll((from, to) =>
+        context.supabase
+          .from("trial_requests")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+      context.supabase.from("store_downloads").select("*"),
     ]);
+    const plans = await context.supabase.from("store_plans").select("id,name").order("price_cents");
     return {
+      trials,
+      downloads: downloads.data ?? [],
+      plans: plans.data ?? [],
       whitelist: wl,
       orders,
       profiles,
@@ -228,6 +250,16 @@ export const adminAction = createServerFn({ method: "POST" })
       z.object({ action: z.literal("unblock"), id: z.number().int().positive() }),
       z.object({ action: z.literal("delete"), id: z.number().int().positive() }),
       z.object({ action: z.literal("role"), userId: z.string().uuid(), grant: z.boolean() }),
+      z.object({ action: z.literal("delete_order"), id: z.string().uuid() }),
+      z.object({ action: z.literal("purge_pending") }),
+      z.object({ action: z.literal("approve_trial"), id: z.string().uuid(), days: z.number().int().min(1).max(3650) }),
+      z.object({ action: z.literal("reject_trial"), id: z.string().uuid() }),
+      z.object({
+        action: z.literal("set_download"),
+        key: z.string().min(1).max(64),
+        path: z.string().min(1).max(300),
+        fileName: z.string().min(1).max(200),
+      }),
     ]),
   )
   .handler(async ({ data, context }) => {
@@ -240,6 +272,58 @@ export const adminAction = createServerFn({ method: "POST" })
       _role: "admin",
     });
     if (!role.data) throw new Error("Acesso negado");
+    const { supabaseAdmin: sa } = await import("@/integrations/supabase/client.server");
+    if (data.action === "delete_order") {
+      const r = await sa.from("store_orders").delete().eq("id", data.id).eq("status", "pending").select("id");
+      if (r.error) throw new Error(r.error.message);
+      if (!r.data?.length) throw new Error("Somente pedidos não pagos podem ser removidos.");
+      return { ok: true };
+    }
+    if (data.action === "purge_pending") {
+      const r = await sa
+        .from("store_orders")
+        .delete()
+        .eq("status", "pending")
+        .lt("created_at", new Date(Date.now() - 30 * 60000).toISOString());
+      if (r.error) throw new Error(r.error.message);
+      return { ok: true };
+    }
+    if (data.action === "set_download") {
+      const r = await sa
+        .from("store_downloads")
+        .upsert({ key: data.key, path: data.path, file_name: data.fileName, updated_at: new Date().toISOString() });
+      if (r.error) throw new Error(r.error.message);
+      return { ok: true };
+    }
+    if (data.action === "reject_trial" || data.action === "approve_trial") {
+      const t = await sa.from("trial_requests").select("*").eq("id", data.id).eq("status", "pending").single();
+      if (t.error || !t.data) throw new Error("Solicitação não encontrada.");
+      if (data.action === "approve_trial") {
+        const w = await sa
+          .from("cloud_whitelist")
+          .insert({
+            nick: t.data.nick,
+            produto: "Teste grátis",
+            pago: false,
+            ativo: true,
+            user_id: t.data.user_id,
+            max_servers: 1,
+            expires_at: new Date(Date.now() + data.days * 86400000).toISOString(),
+          })
+          .select("id")
+          .single();
+        if (w.error) throw new Error(w.error.message);
+        const ws = await sa
+          .from("whitelist_servers")
+          .insert({ whitelist_id: w.data.id, server: t.data.server, nick: t.data.nick });
+        if (ws.error) throw new Error(ws.error.message);
+      }
+      await sa
+        .from("trial_requests")
+        .update({ status: data.action === "approve_trial" ? "approved" : "rejected", decided_at: new Date().toISOString() })
+        .eq("id", data.id);
+      return { ok: true };
+    }
     if (data.action === "role") {
       if (data.userId === context.userId && !data.grant)
         throw new Error("Você não pode remover seu próprio acesso.");
@@ -286,4 +370,34 @@ export const bindServer = createServerFn({ method: "POST" })
     });
     if (result.error) throw new Error(result.error.message);
     return { ok: true };
+  });
+
+export const getDownloads = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const access = await context.supabase.from("cloud_whitelist").select("*").eq("user_id", context.userId);
+    const now = Date.now();
+    const active = (access.data ?? []).filter(
+      (a) => a.ativo && (!a.expires_at || Date.parse(a.expires_at) > now),
+    );
+    if (!active.length) return [];
+    const orderIds = active.map((a) => a.order_id).filter((x): x is string => !!x);
+    const orders = orderIds.length
+      ? await context.supabase.from("store_orders").select("id,plan_id").in("id", orderIds)
+      : { data: [] as { id: string; plan_id: string }[] };
+    const keys = new Set<string>();
+    for (const a of active) {
+      const o = orders.data?.find((x) => x.id === a.order_id);
+      if (o) keys.add(o.plan_id);
+      else if (a.produto === "Teste grátis") keys.add("trial");
+    }
+    if (!keys.size) return [];
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const files = await supabaseAdmin.from("store_downloads").select("*").in("key", [...keys]);
+    const out: { name: string; url: string }[] = [];
+    for (const f of files.data ?? []) {
+      const s = await supabaseAdmin.storage.from("downloads").createSignedUrl(f.path, 600, { download: f.file_name });
+      if (s.data) out.push({ name: f.file_name, url: s.data.signedUrl });
+    }
+    return out;
   });
