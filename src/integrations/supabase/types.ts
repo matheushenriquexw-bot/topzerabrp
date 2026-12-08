@@ -126,6 +126,28 @@ export type Database = {
           },
         ]
       }
+      store_downloads: {
+        Row: {
+          file_name: string
+          key: string
+          path: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          file_name: string
+          key: string
+          path: string
+          updated_at?: string
+        }
+        Update: {
+          file_name?: string
+          key?: string
+          path?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       store_orders: {
         Row: {
           created_at: string
@@ -262,6 +284,37 @@ export type Database = {
           id?: string
           ip_hash?: string
           nick?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trial_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          id: string
+          nick: string
+          server: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          nick: string
+          server: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          nick?: string
+          server?: string
+          status?: string
           user_id?: string
         }
         Relationships: []
